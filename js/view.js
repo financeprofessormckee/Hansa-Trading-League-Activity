@@ -62,7 +62,7 @@
         '<p class="opportunity">1 grain costs <strong>' + fmt(c[0] / c[1]) + ' cloth</strong> forgone.</p>' +
         '<label for="share-' + id + '"><span class="sr-only">' + M.name(id) + ' </span>Grain labor share (%)</label><input id="share-' + id + '" type="number" min="0" max="100" step="any" value="' + esc(d.shares[i]) + '" aria-describedby="production-help share-' + id + '-error"' + disabled + '>' + error('share-' + id) +
         '<div class="share-presets" role="group" aria-label="Production presets for ' + M.name(id) + '">' + [[0, 'Cloth'], [50, 'Half'], [100, 'Grain']].map(function (preset) {
-          return '<button type="button" data-city="' + id + '" data-share="' + preset[0] + '" aria-label="Set ' + M.name(id) + ' grain labor share to ' + preset[0] + ' percent"' + disabled + '>' + preset[1] + '</button>';
+          return '<button type="button" data-city="' + id + '" data-share="' + preset[0] + '" aria-label="' + preset[1] + ': set ' + M.name(id) + ' grain labor share to ' + preset[0] + ' percent"' + disabled + '>' + preset[1] + '</button>';
         }).join('') + '</div><div class="city-budget" id="budget-' + id + '"></div></article>';
     }).join('');
     var active = M.ids.filter(function (id) { return s.members.includes(id) || d.candidates.includes(id); });

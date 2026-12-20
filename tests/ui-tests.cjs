@@ -30,6 +30,7 @@ const server = http.createServer((req, res) => {
       eq(await page.getByRole('spinbutton', { name: 'Alder Grain labor share (%)', exact: true }).count(), 1, 'Production controls identify the city');
       eq(await page.getByRole('combobox', { name: 'Your answer for exercise 4', exact: true }).count(), 1, 'Answers identify the exercise');
       eq(await page.getByRole('button', { name: 'Check answer for exercise 4', exact: true }).count(), 1, 'Check buttons identify the exercise');
+      for (const [label, share] of [['Cloth', 0], ['Half', 50], ['Grain', 100]]) eq(await page.getByRole('button', { name: label + ': set Alder grain labor share to ' + share + ' percent', exact: true }).count(), 1, 'Preset names start with their visible label (WCAG 2.5.3)');
       await page.locator('#example').click();
       eq(await page.evaluate(() => document.activeElement.id), 'plan-heading', 'Example loading focuses the plan');
       await page.locator('#preview').click();
