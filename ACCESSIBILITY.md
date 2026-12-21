@@ -1,9 +1,9 @@
 # Accessibility Conformance Report
 
 **Product:** Hansa (Friedman Economic Games, Proposal 27), West Texas A&M University, Paul and Virginia Engler College of Business
-**Version:** Revised trading workspace, commit `880e9a4` (the published page matched this commit when tested)
+**Version:** Revised trading workspace, commit `880e9a4` (the published page matched this commit when tested); the 2.5.3 fix was made afterwards and rechecked on 2026-12-21
 **Report date:** 2026-12-19
-**Assessment:** The activity meets every WCAG 2.2 and WCAG 2.1 Level A and AA criterion tested except one: **2.5.3 Label in Name (Level A)**. The "Cloth" and "Half" production-preset buttons have accessible names that do not contain their visible labels. The assessment covers the whole page, including every optional panel and a completed six-turn session. It does not cover the course platform or external hosting.
+**Assessment:** The activity meets every WCAG 2.2 and WCAG 2.1 Level A and AA criterion tested. The one failure found, **2.5.3 Label in Name (Level A)** on the "Cloth" and "Half" production-preset buttons, was fixed in PR #5. The assessment covers the whole page, including every optional panel and a completed six-turn session. It does not cover the course platform or external hosting.
 
 ## Methods and limits
 
@@ -43,7 +43,7 @@ Related criteria share a row when the evidence applies to all of them. Supports 
 | 2.4.5 | Multiple Ways | AA | Not Applicable | A single page; the section navigation is an extra aid. |
 | 2.4.6–2.4.7 | Headings, labels and focus | AA | Supports | Descriptive headings and labels. Every focusable element, including headings that receive focus from a script, shows a 3-pixel blue outline. |
 | 2.5.1–2.5.2 | Gestures and cancellation | A | Supports | Single-pointer clicks only, activated on release by native controls. |
-| 2.5.3 | Label in Name | A | Does Not Support | Each city's production presets show "Cloth", "Half" and "Grain", but their `aria-label`s are "Set Alder grain labor share to 0 percent", "… to 50 percent" and "… to 100 percent". The "Grain" button's name contains "grain", but the "Cloth" and "Half" names contain neither word, so a speech-input user who says "click Cloth" or "click Half" cannot reach them (8 buttons across the four cities). To reproduce: inspect the accessible name of the Cloth button in Alder's card. Starting each name with the visible word ("Cloth: set Alder grain labor share to 0 percent") would fix it. Every other control's name contains its visible label, for example "Remove shipment 1" for "Remove" and "Check answer for exercise 1" for "Check answer". |
+| 2.5.3 | Label in Name | A | Supports | Each city's production presets have names that start with their visible label, for example "Cloth: set Alder grain labor share to 0 percent". Fixed in PR #5 (the "Cloth" and "Half" names previously contained neither word); `tests/ui-tests.cjs` checks it. Every other control's name contains its visible label, for example "Remove shipment 1" for "Remove" and "Check answer for exercise 1" for "Check answer". |
 | 2.5.4 | Motion Actuation | A | Not Applicable | No device motion commands. |
 | 3.1.1 | Page language | A | Supports | Root language is English. |
 | 3.1.2 | Language of parts | AA | Not Applicable | English throughout. |
@@ -69,7 +69,7 @@ Related criteria share a row when the evidence applies to all of them. Supports 
 
 ## ADA Title II
 
-The U.S. Department of Justice's April 2024 Title II rule adopts WCAG 2.1 Level AA as the technical standard for state and local government web content. This activity meets every criterion of that standard tested except 2.5.3 Label in Name, described above.
+The U.S. Department of Justice's April 2024 Title II rule adopts WCAG 2.1 Level AA as the technical standard for state and local government web content. This activity meets every criterion of that standard tested.
 
 ## Measured contrast
 
