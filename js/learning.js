@@ -12,6 +12,17 @@
       return { scenario: id, result: M.preview(counterfactual, draft) };
     });
   }
+  function tradeRange(scenario, first, second) {
+    // Cloth-per-grain ratios at which direct trade can help both cities. The grain
+    // exporter needs more cloth than the labor in one delivered grain could make at
+    // home; the cloth exporter must pay less than one home-grown grain costs it.
+    var t = M.route(scenario, first, second).cost;
+    var a = M.scenarios[scenario].costs[M.ids.indexOf(first)], b = M.scenarios[scenario].costs[M.ids.indexOf(second)];
+    var firstSendsGrain = a[0] / a[1] <= b[0] / b[1], g = firstSendsGrain ? a : b, c = firstSendsGrain ? b : a;
+    var min = (g[0] + t) / g[1], max = c[0] / (c[1] + t);
+    return { grainExporter: firstSendsGrain ? first : second, clothExporter: firstSendsGrain ? second : first,
+      min: min, max: max, open: max - min > M.EPS, equalCosts: Math.abs(a[0] / a[1] - b[0] / b[1]) <= M.EPS };
+  }
   function csv(state) {
     var headers = ['scenario', 'turn', 'city', 'grain_share_percent', 'transport_labor', 'grain_labor', 'cloth_labor',
       'grain_produced', 'cloth_produced', 'grain_imported', 'cloth_imported', 'grain_exported', 'cloth_exported',
@@ -32,5 +43,5 @@
       return '"' + String(value).replace(/"/g, '""') + '"';
     }).join(','); }).join('\r\n') + '\r\n';
   }
-  return { compare: compare, csv: csv };
+  return { tradeRange: tradeRange, compare: compare, csv: csv };
 });

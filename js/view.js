@@ -51,6 +51,12 @@
     document.getElementById('costs-panel').innerHTML = table('costs-table', 'Production costs and autarky', ['City', 'Labor / grain', 'Labor / cloth', 'Cloth forgone / grain', 'Autarky utility'], costRows) + '<p class="muted">Opportunity cost: making one more grain gives up this much cloth, before transport. Compare relative costs, not just productivity.</p>';
     var routeRows = edges.map(function (pair) { var a = M.ids[pair[0]], b = M.ids[pair[1]], r = M.route(s.scenario, a, b); return '<tr><th scope="row">' + M.name(a) + ' ↔ ' + M.name(b) + '</th><td>' + r.kind + '</td>' + td(r.cost) + '</tr>'; }).join('');
     document.getElementById('routes-panel').innerHTML = table('routes-table', 'Transport paid by the exporter', ['Direct route', 'Type', 'Labor / unit'], routeRows);
+    var termsRows = edges.map(function (pair) {
+      var a = M.ids[pair[0]], b = M.ids[pair[1]], r = root.HansaLearning.tradeRange(s.scenario, a, b);
+      return '<tr><th scope="row">' + M.name(a) + ' ↔ ' + M.name(b) + '</th><td>' + (r.open ? M.name(r.grainExporter) + ' sends grain, ' + M.name(r.clothExporter) + ' sends cloth' :
+        r.equalCosts ? 'None: equal opportunity costs' : 'None: transport costs too much') + '</td>' + (r.open ? td(r.min) + td(r.max) : '<td>None</td><td>None</td>') + '</tr>';
+    }).join('');
+    document.getElementById('terms-panel').innerHTML = table('terms-table', 'Cloth per grain that can help both cities', ['Direct route', 'Who sends what', 'More than', 'Less than'], termsRows) + '<p class="muted">Divide the cloth shipped one way by the grain shipped the other way. Between these limits, which include transport, a small enough exchange can help both cities if each also adjusts its production. Outside them, trade between those two alone cannot help both. Quantities and labor shares still matter, so preview your plan.</p>';
   }
   function planner(s, d) {
     document.getElementById('production-controls').innerHTML = M.ids.map(function (id, i) {
