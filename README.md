@@ -18,6 +18,7 @@ This activity is a browser adaptation of Proposal 27 in David Friedman's
 ### The Economic Model
 
 * **Production and trade:** labor split between grain and cloth; exporters pay transport labor.
+* **Exchange ratios:** a reference table shows, for each route, how much cloth per grain can leave both cities better off after transport.
 * **Voluntary membership:** every newcomer must beat autarky; members may take a loss and then leave.
 * **Scenarios:** cheap transport, expensive transport, and equal opportunity costs, plus a worked example and four self-checks.
 

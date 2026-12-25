@@ -51,4 +51,45 @@ eq(Number(lastAlder[index('cumulative_score')]), state.score, 'Export preserves 
 const lossState = M.initial(), lossPlan = M.draft(); lossPlan.shares[0] = 100;
 const loss = M.execute(lossState, lossPlan).state;
 ok(L.csv(loss).includes('"true","false","true","false"'), 'Departure is exported, not silently omitted');
+
+// Exchange-ratio limits, worked by hand from the published labor and route costs.
+function limits(scenario, x, y, exporter, min, max) {
+  const r = L.tradeRange(scenario, x, y);
+  ok(r.open && r.grainExporter === exporter && Math.abs(r.min - min) < 1e-12 && Math.abs(r.max - max) < 1e-12, x + '-' + y + ' exchange limits');
+}
+limits('inexpensive', 'alder', 'birch', 'alder', 1.1 / 2, 2 / 1.1);
+limits('inexpensive', 'birch', 'cedar', 'cedar', 2.1 / 4, 2 / 1.1);
+limits('inexpensive', 'alder', 'dune', 'alder', 1.4 / 2, 1 / 1.4);
+limits('inexpensive', 'birch', 'dune', 'dune', 1.4, 2 / 1.4);
+limits('inexpensive', 'cedar', 'dune', 'cedar', 2.4 / 4, 1 / 1.4);
+ok(L.tradeRange('inexpensive', 'alder', 'cedar').equalCosts, 'Alder and Cedar share an opportunity cost');
+
+// Check the limits against the model itself: one grain for `ratio` cloth, with each
+// city's labor split at its best for that exchange. A city joins only if it gains,
+// so trying each as the newcomer shows whether both gain.
+function bothGain(scenario, grainCity, clothCity, ratio) {
+  const t = M.route(scenario, grainCity, clothCity).cost, d = M.draft();
+  [[grainCity, 1, 1], [clothCity, ratio, -1]].forEach(([id, exported, sign]) => {
+    const i = M.ids.indexOf(id), cost = M.scenarios[scenario].costs[i], labor = 100 - t * exported;
+    d.shares[i] = 50 + sign * 50 * (cost[0] + cost[1] * ratio) / labor;
+  });
+  d.shipments = [{ from: grainCity, to: clothCity, good: 'grain', amount: 1 }, { from: clothCity, to: grainCity, good: 'cloth', amount: ratio }];
+  return [[grainCity, clothCity], [clothCity, grainCity]].map(([member, newcomer]) => {
+    const s = M.initial(scenario), plan = Object.assign({}, d, { candidates: [newcomer] });
+    s.members = [member];
+    ok(M.preview(s, plan).valid, 'Test exchange is physically feasible');
+    return M.execute(s, plan).ok;
+  }).every(Boolean);
+}
+Object.keys(M.scenarios).forEach(scenario => M.ids.forEach((x, i) => M.ids.slice(i + 1).forEach(y => {
+  const r = L.tradeRange(scenario, x, y), label = scenario + ' ' + x + '-' + y;
+  ok(JSON.stringify(r) === JSON.stringify(L.tradeRange(scenario, y, x)) || r.equalCosts, label + ' does not depend on city order');
+  if (r.open) {
+    ok(scenario === 'inexpensive', label + ' is open only with cheap transport and different costs');
+    [0.01, 0.5, 0.99].forEach(w => ok(bothGain(scenario, r.grainExporter, r.clothExporter, r.min + w * (r.max - r.min)), label + ' helps both inside the limits'));
+    [r.min * 0.99, r.max * 1.01].forEach(p => ok(!bothGain(scenario, r.grainExporter, r.clothExporter, p), label + ' fails outside the limits'));
+  } else {
+    for (let p = 0.1; p < 4; p += 0.1) ok(!bothGain(scenario, x, y, p) && !bothGain(scenario, y, x, p), label + ' has no ratio that helps both');
+  }
+})));
 console.log(`Hansa learning tools: ${checks} checks, 0 failures.`);
