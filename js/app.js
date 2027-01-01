@@ -20,10 +20,10 @@
   }
   function invalidate() {
     preview = null; el('execute').disabled = true; el('preview-hint').textContent = state.turn === 6 ? 'Session complete.' : 'Preview your current plan before executing.';
-    V.results(null); V.comparisons(null); clearErrors(); clearChecks(); status('');
+    V.results(null); V.comparisons(null, state.scenario); clearErrors(); clearChecks(); status('');
   }
   function render(focus) {
-    V.summary(state); V.world(state, draft); V.planner(state, draft); V.history(state);
+    V.summary(state); V.rival(state); V.world(state, draft); V.planner(state, draft); V.history(state);
     if (focus && el(focus) && !el(focus).disabled) el(focus).focus();
   }
   function load(fixture, message, focus) {
@@ -37,9 +37,9 @@
     preview = p; V.results(p); el('execute').disabled = !p.canExecute;
     el('preview-hint').textContent = p.canExecute ? 'Preview ready. Executing consumes this turn’s output.' : 'Revise refused invitations before executing.';
     if (p.rejected.length) {
-      var errors = {}; p.rejected.forEach(function (id) { errors['candidate-' + id] = 'This proposed consumption does not beat autarky. Revise the plan or remove this invitation.'; }); showErrors(errors, false);
+      var errors = {}; p.rejected.forEach(function (id) { var bid = p.rows[M.ids.indexOf(id)]; errors['candidate-' + id] = 'This proposed consumption does not beat ' + (bid.reserve > bid.baseline ? 'the rival’s offer of ' + V.fmt(bid.offer) : 'autarky') + '. Revise the plan or remove this invitation.'; }); showErrors(errors, false);
     }
-    status(p.rejected.length ? 'Preview calculated. ' + V.list(p.rejected) + ' refuses; execution is blocked.' : p.departed.length ? 'Preview calculated. Loss warning: ' + V.list(p.departed) + ' will leave after execution.' : 'Preview calculated. Proposed gain: ' + V.fmt(p.score) + ' utility units. Review the city outcomes below.');
+    status(p.rejected.length ? 'Preview calculated. ' + V.list(p.rejected) + ' refuses; execution is blocked.' : p.departed.length ? 'Preview calculated. ' + V.departures(p, false) : 'Preview calculated. Proposed gain: ' + V.fmt(p.score) + ' utility units. Review the city outcomes below.');
   }
   el('scenario').addEventListener('change', function () { load({ state: M.initial(this.value), draft: M.draft() }, 'New economy loaded. Session restarted.'); });
   el('restart').addEventListener('click', function () { load({ state: M.initial(state.scenario), draft: M.draft() }, 'Session restarted. Alder is the first member.'); });
@@ -93,7 +93,7 @@
   });
   el('compare-economies').addEventListener('click', function () {
     if (state.turn === 6) return;
-    V.comparisons(window.HansaLearning.compare(state, draft));
+    V.comparisons(window.HansaLearning.compare(state, draft), state.scenario);
     el('comparison-heading').focus(); status('Same-plan comparison ready. The current economy, plan, score, and turn have not changed.');
   });
   el('download-record').addEventListener('click', function () {
@@ -104,7 +104,7 @@
     window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     status('League record downloaded as CSV. Values use full calculation precision.');
   });
-  V.comparisons(null);
+  V.comparisons(null, state.scenario);
   V.prompts();
   Object.keys(M.prompts).forEach(function (id) {
     el('load-' + id).addEventListener('click', function () { load(M.fixture(id), 'Exercise loaded in a new session. Preview its plan before checking your answer.', 'plan-heading'); });

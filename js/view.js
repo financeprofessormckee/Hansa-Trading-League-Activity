@@ -18,7 +18,17 @@
   function table(id, caption, headings, body, cls) {
     return '<div class="table-scroll" id="' + id + '-scroll" tabindex="0" role="region" aria-label="' + esc(caption) + ', scroll horizontally if needed"><table id="' + id + '" class="' + (cls || '') + '"><caption>' + esc(caption) + '</caption><thead><tr>' + headings.map(function (h) { return '<th scope="col">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>';
   }
-  function td(v) { return '<td class="num">' + fmt(v) + '</td>'; }
+  function td(v) { return '<td class="num">' + (v === null ? '—' : fmt(v)) + '</td>'; }
+  function departures(p, executed) {
+    // A city can leave because it lost, or because the rival offered more than a real gain.
+    var lost = p.departed.filter(function (id) { return p.rows[M.ids.indexOf(id)].gain < -M.EPS; });
+    var words = lost.length ? [executed ? list(lost) + ' left after this turn; their losses count toward your score.' : 'Loss warning: ' + list(lost) + ' will leave after this turn. These losses count toward your score.'] : [];
+    p.departed.filter(function (id) { return !lost.includes(id); }).forEach(function (id) {
+      var r = p.rows[M.ids.indexOf(id)];
+      words.push(M.name(id) + (executed ? ' left after this turn: the plan gave it ' : ' will leave after this turn: the plan gives it ') + fmt(r.utility) + ' utility and the rival guarantee' + (executed ? 'd ' : 's ') + fmt(r.offer) + '. Its gain still counts toward your score.');
+    });
+    return words.join(' ');
+  }
   function error(id) { return '<span id="' + id + '-error" class="error" hidden></span>'; }
   function select(id, values, value, description) {
     return '<select id="' + id + '" aria-describedby="' + description + ' ' + id + '-error">' + values.map(function (v) {
@@ -32,6 +42,15 @@
     document.getElementById('scenario').value = s.scenario;
     document.getElementById('turn-progress').innerHTML = Array.from({ length: 6 }, function (_, i) { return '<li class="' + (i < s.turn ? 'complete' : i === s.turn ? 'current' : '') + '"' + (i === s.turn ? ' aria-current="step"' : '') + '><span aria-hidden="true">' + (i + 1) + '</span><span class="sr-only">Turn ' + (i + 1) + (i < s.turn ? ' completed' : i === s.turn ? ' current' : ' upcoming') + '</span></li>'; }).join('');
   }
+  function rival(s) {
+    var panel = document.getElementById('rival-panel'), bid = M.scenarios[s.scenario].rival;
+    panel.hidden = !bid;
+    if (!bid) { panel.innerHTML = ''; return; }
+    var city = M.name(bid.city);
+    panel.innerHTML = '<h3>A rival league wants ' + city + '</h3><p>Each turn the rival guarantees ' + city + ' the utility shown here. ' + city + ' joins you only if your plan gives it <strong>more</strong>, and leaves after the turn if your plan gives it <strong>less</strong>. Every other city still compares your plan with autarky.</p><ol class="offers" aria-label="Rival offers to ' + city + ' by turn">' +
+      bid.offers.map(function (v, i) { return '<li' + (i === s.turn ? ' class="current" aria-current="step"' : '') + '><span>Turn ' + (i + 1) + (i === s.turn ? ' (now)' : '') + '</span> <strong>' + (v ? fmt(v) : 'No offer') + '</strong></li>'; }).join('') +
+      '</ol><p class="muted">' + city + '’s autarky utility is ' + fmt(M.autarky(s.scenario, bid.city).utility) + '. Your score still counts gains above autarky for every city in your league.</p>';
+  }
   function world(s, d) {
     var positions = [[90, 90], [300, 90], [510, 90], [300, 265]], edges = [[0, 1], [1, 2], [0, 2], [0, 3], [1, 3], [2, 3]];
     var svg = '<svg viewBox="0 0 600 350" role="img" aria-labelledby="map-title map-description"><title id="map-title">The four-city trading network</title><desc id="map-description">Water connects Alder to Birch and Birch to Cedar. All other pairs connect by land. Direct route costs are listed in the route table; membership is listed in the production cards.</desc>';
@@ -43,7 +62,7 @@
     });
     M.ids.forEach(function (id, i) {
       var p = positions[i], member = s.members.includes(id), candidate = d.candidates.includes(id);
-      svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="26" fill="' + (member ? '#5c0025' : '#fff') + '" stroke="' + (candidate ? '#1a5a9e' : '#5c0025') + '" stroke-width="3"/><text x="' + p[0] + '" y="' + (p[1] + 7) + '" text-anchor="middle" font-size="20" font-weight="700" fill="' + (member ? '#fff' : '#5c0025') + '">' + (i + 1) + '</text><rect x="' + (p[0] - 60) + '" y="' + (p[1] + 30) + '" width="120" height="45" fill="#fff"/><text x="' + p[0] + '" y="' + (p[1] + 48) + '" text-anchor="middle" font-size="20" fill="#2a2a2a">' + M.name(id) + '</text><text x="' + p[0] + '" y="' + (p[1] + 68) + '" text-anchor="middle" font-size="15" fill="#595959">' + (member ? 'Member' : candidate ? 'Invited' : 'Outside') + '</text>';
+      svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="26" fill="' + (member ? '#5c0025' : '#fff') + '" stroke="' + (candidate ? '#1a5a9e' : '#5c0025') + '" stroke-width="3"/><text x="' + p[0] + '" y="' + (p[1] + 7) + '" text-anchor="middle" font-size="20" font-weight="700" fill="' + (member ? '#fff' : '#5c0025') + '">' + (i + 1) + '</text><rect x="' + (p[0] - 60) + '" y="' + (p[1] + 30) + '" width="120" height="45" fill="#fff"/><text x="' + p[0] + '" y="' + (p[1] + 48) + '" text-anchor="middle" font-size="20" fill="#2a2a2a">' + M.name(id) + '</text><text x="' + p[0] + '" y="' + (p[1] + 68) + '" text-anchor="middle" font-size="15" fill="#595959">' + (member ? 'Member' : candidate ? 'Invited' : s.turn < 6 && M.offer(s.scenario, id, s.turn) !== null ? 'With the rival' : 'Outside') + '</text>';
     });
     svg += '</svg>';
     document.getElementById('map-panel').innerHTML = svg + '<p><strong>Dashed blue:</strong> water. <strong>Dotted gray:</strong> land. Every route works in both directions. Heavy lines mark planned cargo, not executed trade.</p><p>This schematic is illustrative; shipments use the direct connection, never a path through another city.</p>';
@@ -66,6 +85,7 @@
         (member ? '<p class="membership-badge">League member</p>' : '<label class="invite-label" for="candidate-' + id + '"><input id="candidate-' + id + '" type="checkbox"' + (candidate ? ' checked' : '') + (s.turn === 6 ? ' disabled' : '') + ' aria-describedby="production-help candidate-' + id + '-error">Invite ' + M.name(id) + '</label>' + error('candidate-' + id)) +
         '<dl class="city-costs"><div><dt>Labor / grain</dt><dd>' + fmt(c[0]) + '</dd></div><div><dt>Labor / cloth</dt><dd>' + fmt(c[1]) + '</dd></div></dl>' +
         '<p class="opportunity">1 grain costs <strong>' + fmt(c[0] / c[1]) + ' cloth</strong> forgone.</p>' +
+        (M.offer(s.scenario, id, s.turn) === null ? '' : '<p class="offer-note">The rival guarantees <strong>' + fmt(M.offer(s.scenario, id, s.turn)) + ' utility</strong> this turn.</p>') +
         '<label for="share-' + id + '"><span class="sr-only">' + M.name(id) + ' </span>Grain labor share (%)</label><input id="share-' + id + '" type="number" min="0" max="100" step="any" value="' + esc(d.shares[i]) + '" aria-describedby="production-help share-' + id + '-error"' + disabled + '>' + error('share-' + id) +
         '<div class="share-presets" role="group" aria-label="Production presets for ' + M.name(id) + '">' + [[0, 'Cloth'], [50, 'Half'], [100, 'Grain']].map(function (preset) {
           return '<button type="button" data-city="' + id + '" data-share="' + preset[0] + '" aria-label="' + preset[1] + ': set ' + M.name(id) + ' grain labor share to ' + preset[0] + ' percent"' + disabled + '>' + preset[1] + '</button>';
@@ -97,13 +117,13 @@
     summary.textContent = s.turn === 6 ? 'The six-turn ledger is complete. Download your record or start a new experiment.' : !p.valid ?
       'This draft needs attention. Preview to locate the errors: ' + Array.from(new Set(Object.values(p.errors))).join(' ') :
       p.rejected.length ? 'Production is feasible. ' + list(p.rejected) + ' would refuse. Preview to inspect each city’s consumption.' :
-      p.departed.length ? 'Production is feasible, but ' + list(p.departed) + ' would leave after a loss. Preview before executing.' :
+      p.departed.length ? 'Production is feasible, but ' + list(p.departed) + ' would leave after this turn. Preview to see why before executing.' :
       'Production is feasible. Preview to review gains and membership before executing.';
     summary.className = !p.valid && s.turn !== 6 ? 'draft-health invalid-draft' : 'draft-health';
     M.ids.forEach(function (id, i) {
       var target = document.getElementById('budget-' + id), active = s.members.includes(id) || d.candidates.includes(id);
       if (!target) return;
-      if (!active) { target.innerHTML = '<p>Outside the league</p><p>Autarky utility: <strong>' + fmt(M.autarky(s.scenario, id).utility) + '</strong></p>'; return; }
+      if (!active) { target.innerHTML = '<p>' + (M.offer(s.scenario, id, s.turn) === null ? 'Outside the league' : 'With the rival league') + '</p><p>Autarky utility: <strong>' + fmt(M.autarky(s.scenario, id).utility) + '</strong></p>'; return; }
       if (!p.valid) { target.innerHTML = '<p>' + (s.turn === 6 ? 'Session complete. See the ledger below.' : 'Budget unavailable until the draft is physically valid.') + '</p>'; return; }
       var r = p.rows[i];
       target.innerHTML = '<div class="labor-bar" aria-hidden="true"><span class="bar-transport" style="width:' + Math.min(100, r.transport) + '%"></span><span class="bar-grain" style="width:' + Math.max(0, r.labor[0]) + '%"></span><span class="bar-cloth" style="width:' + Math.max(0, r.labor[1]) + '%"></span></div>' +
@@ -122,10 +142,10 @@
     var target = document.getElementById('council-panel');
     if (!p) { target.innerHTML = ''; return; }
     target.innerHTML = '<div class="verdict-grid">' + p.rows.map(function (r) {
-      return '<article class="verdict-card"><h3>' + M.name(r.id) + '</h3><p class="verdict-gain">' + gain(r.gain) + '</p><p class="muted">utility above autarky</p><dl class="budget-numbers"><div><dt>Consumption utility</dt><dd>' + fmt(r.utility) + '</dd></div><div><dt>Autarky baseline</dt><dd>' + fmt(r.baseline) + '</dd></div></dl><p class="verdict-decision">' + esc(decision(r, executed, p.rejected.length > 0)) + '</p></article>';
+      return '<article class="verdict-card"><h3>' + M.name(r.id) + '</h3><p class="verdict-gain">' + gain(r.gain) + '</p><p class="muted">' + (r.withRival ? 'counted for your league' : 'utility above autarky') + '</p><dl class="budget-numbers">' + (r.withRival ? '' : '<div><dt>Consumption utility</dt><dd>' + fmt(r.utility) + '</dd></div>') + '<div><dt>Autarky baseline</dt><dd>' + fmt(r.baseline) + '</dd></div>' + (r.offer === null ? '' : '<div><dt>Rival’s offer</dt><dd>' + fmt(r.offer) + '</dd></div>') + '</dl><p class="verdict-decision">' + esc(decision(r, executed, p.rejected.length > 0)) + '</p></article>';
     }).join('') + '</div>';
   }
-  function comparisons(items) {
+  function comparisons(items, scenario) {
     var target = document.getElementById('comparison-panel');
     if (!items) { target.innerHTML = '<p class="muted">Compare a draft to see how transport and relative production costs affect the same proposal. This does not spend a turn or change your economy.</p>'; return; }
     target.innerHTML = '<div class="comparison-grid">' + items.map(function (item) {
@@ -135,7 +155,7 @@
       html += '<p class="comparison-state">' + (p.rejected.length ? 'Invitation refused' : p.departed.length ? 'Executable, with departures' : 'Executable') + '</p><p class="comparison-score">' + gain(p.score) + '</p><p class="muted">' + (p.rejected.length ? 'Hypothetical gain; execution blocked' : 'Proposed turn gain') + '</p><dl class="budget-numbers">';
       p.rows.forEach(function (r) { html += '<div><dt>' + M.name(r.id) + '</dt><dd>' + gain(r.gain) + '</dd></div>'; });
       return html + '</dl><p>Refuses: ' + list(p.rejected) + '.</p><p>' + (p.rejected.length ? 'Would leave if executed: ' : 'Leaves after execution: ') + list(p.departed) + '.</p></article>';
-    }).join('') + '</div><p class="comparison-note">These are gains relative to each economy’s own autarky baseline. The equal-cost economy changes productivity as well as relative costs; it is not a pure transport experiment. An infeasible plan is not evidence that all trade is impossible.</p>';
+    }).join('') + '</div><p class="comparison-note">These are gains relative to each economy’s own autarky baseline. The equal-cost economy changes productivity as well as relative costs; it is not a pure transport experiment. An infeasible plan is not evidence that all trade is impossible.' + (M.scenarios[scenario].rival ? ' No rival bids in these three economies, so every city compares the plan with autarky.' : '') + '</p>';
   }
   function results(p, executed) {
     document.getElementById('results-section').hidden = !p;
@@ -145,14 +165,15 @@
     var words = (executed ? 'Turn gain: ' : 'Proposed turn gain: ') + signed(p.score) + ' utility units. ';
     if (p.rejected.length) words += 'Refused invitations: ' + list(p.rejected) + '. Nobody joins and no shipments execute until every invitation is acceptable. ';
     else words += (executed ? 'Joined: ' : 'Would join: ') + list(p.admitted) + '. ';
-    if (p.departed.length && p.rejected.length) words += 'If this plan could execute, ' + list(p.departed) + ' would leave after taking a loss. No membership changes have occurred.';
-    else if (p.departed.length) words += executed ? list(p.departed) + ' left after this turn; their losses count toward your score.' : 'Loss warning: ' + list(p.departed) + ' will leave after this turn. These losses count toward your score.';
+    if (p.departed.length && p.rejected.length) words += 'If this plan could execute, ' + list(p.departed) + ' would leave after the turn. No membership changes have occurred.';
+    else if (p.departed.length) words += departures(p, executed);
     else words += 'No departures.';
     document.getElementById('preview-summary').textContent = words;
-    var outcomeRows = p.rows.map(function (r) { return '<tr><th scope="row">' + M.name(r.id) + '</th>' + td(r.consumption[0]) + td(r.consumption[1]) + td(r.utility) + td(r.baseline) + '<td class="num">' + gain(r.gain) + '</td><td>' + decision(r, executed, p.rejected.length > 0) + '</td></tr>'; }).join('');
+    var bids = p.rows.some(function (r) { return r.offer !== null; });
+    var outcomeRows = p.rows.map(function (r) { return '<tr><th scope="row">' + M.name(r.id) + '</th>' + td(r.consumption[0]) + td(r.consumption[1]) + td(r.utility) + td(r.baseline) + (bids ? td(r.offer) : '') + '<td class="num">' + gain(r.gain) + '</td><td>' + decision(r, executed, p.rejected.length > 0) + '</td></tr>'; }).join('');
     var laborRows = p.rows.map(function (r) { return '<tr><th scope="row">' + M.name(r.id) + '</th>' + td(r.transport) + td(r.labor[0]) + td(r.labor[1]) + td(r.production[0]) + td(r.production[1]) + '</tr>'; }).join('');
     var flowRows = p.rows.map(function (r) { return '<tr><th scope="row">' + M.name(r.id) + '</th>' + td(r.imports[0]) + td(r.exports[0]) + td(r.imports[1]) + td(r.exports[1]) + '</tr>'; }).join('');
-    document.getElementById('results-panel').innerHTML = table('outcomes-table', 'Consumption, utility and membership', ['City', 'Grain consumed', 'Cloth consumed', 'Utility', 'Autarky', 'Gain / loss', 'Decision'], outcomeRows, 'results-table') +
+    document.getElementById('results-panel').innerHTML = table('outcomes-table', 'Consumption, utility and membership', ['City', 'Grain consumed', 'Cloth consumed', 'Utility', 'Autarky'].concat(bids ? ['Rival’s offer'] : [], ['Gain / loss', 'Decision']), outcomeRows, 'results-table') +
       table('labor-table', 'Labor use and production', ['City', 'Transport labor', 'Grain labor', 'Cloth labor', 'Grain output', 'Cloth output'], laborRows, 'results-table') +
       table('flows-table', 'Imports and exports', ['City', 'Grain imported', 'Grain exported', 'Cloth imported', 'Cloth exported'], flowRows);
     if (p.rows.some(function (r) { return r.gain !== 0 && Math.abs(r.gain) < 0.000001; })) {
@@ -170,7 +191,13 @@
     var detailRows = s.history.map(function (h) { return h.rows.map(function (r) {
       return '<tr><th scope="row">' + h.turn + ' · ' + M.name(r.id) + '</th>' + td(r.consumption[0]) + td(r.consumption[1]) + td(r.utility) + '<td class="num">' + gain(r.gain) + '</td><td>' + decision(r, true, false) + '</td></tr>';
     }).join(''); }).join('');
-    document.getElementById('history-panel').innerHTML = table('history-table', 'Turn scores and membership changes', ['Turn', 'Gain / loss', 'Cumulative', 'Joined', 'Left', 'League after turn'], turnRows) +
+    var bid = M.scenarios[s.scenario].rival, splitRows = !bid ? '' : s.history.map(function (h) {
+      var wanted = h.rows[M.ids.indexOf(bid.city)];
+      return '<tr><th scope="row">' + h.turn + '</th>' + td(wanted.offer) + td(wanted.active ? wanted.utility : null) +
+        h.rows.map(function (r) { return '<td class="num">' + (r.active ? gain(r.gain) : 'Outside') + '</td>'; }).join('') + '<td class="num">' + gain(h.score) + '</td></tr>';
+    }).join('');
+    document.getElementById('rival-debrief').hidden = !bid;
+    document.getElementById('history-panel').innerHTML = (bid ? table('split-table', 'How each turn’s gain was divided', ['Turn', 'Rival’s offer to ' + M.name(bid.city), M.name(bid.city) + '’s utility with you'].concat(M.names.map(function (n) { return n + '’s gain'; }), ['Total gain']), splitRows, 'results-table') : '') + table('history-table', 'Turn scores and membership changes', ['Turn', 'Gain / loss', 'Cumulative', 'Joined', 'Left', 'League after turn'], turnRows) +
       table('city-history-table', 'Cumulative city gains and latest consumption', ['City', 'Cumulative gain', 'Latest grain', 'Latest cloth', 'Latest utility', 'Membership'], cityRows, 'results-table') +
       '<details><summary>Consumption and utility for every completed turn</summary>' + table('history-detail-table', 'All completed city outcomes', ['Turn · city', 'Grain', 'Cloth', 'Utility', 'Gain / loss', 'Decision'], detailRows, 'results-table') + '</details>';
   }
@@ -179,5 +206,5 @@
       return '<div class="prompt"><h3>' + p.title + '</h3><p>' + p.question + '</p><div class="prompt-actions"><button id="load-' + id + '" type="button">Load exercise ' + (Object.keys(M.prompts).indexOf(id) + 1) + '</button><div class="prompt-choice"><label for="answer-' + id + '">Your answer<span class="sr-only"> for exercise ' + (Object.keys(M.prompts).indexOf(id) + 1) + '</span></label><select id="answer-' + id + '"><option value="">Choose an answer</option>' + p.options.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('') + '</select></div><button id="check-' + id + '" type="button" aria-label="Check answer for exercise ' + (Object.keys(M.prompts).indexOf(id) + 1) + '">Check answer</button></div><p id="feedback-' + id + '"></p></div>';
     }).join('');
   }
-  root.HansaView = { fmt: fmt, list: list, summary: summary, world: world, planner: planner, results: results, history: history, prompts: prompts, budgets: budgets, comparisons: comparisons };
+  root.HansaView = { fmt: fmt, list: list, departures: departures, rival: rival, summary: summary, world: world, planner: planner, results: results, history: history, prompts: prompts, budgets: budgets, comparisons: comparisons };
 })(typeof self !== 'undefined' ? self : this);

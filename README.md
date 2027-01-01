@@ -20,7 +20,8 @@ This activity is a browser adaptation of Proposal 27 in David Friedman's
 * **Production and trade:** labor split between grain and cloth; exporters pay transport labor.
 * **Exchange ratios:** a reference table shows, for each route, how much cloth per grain can leave both cities better off after transport.
 * **Voluntary membership:** every newcomer must beat autarky; members may take a loss and then leave.
-* **Scenarios:** cheap transport, expensive transport, and equal opportunity costs, plus a worked example and four self-checks.
+* **Scenarios:** cheap transport, expensive transport, and equal opportunity costs, plus a worked example and five self-checks.
+* **A rival league bids for Birch:** a fourth scenario about how a gain is divided. A rival guarantees Birch more each turn, and Birch stays only if your plan matches it. Meeting an offer moves the gain from Alder to Birch without changing the total. Alder and Birch can't meet the last two offers (122) by themselves, because Birch can get at most about 120 before Alder does better alone. Inviting Cedar makes those offers payable.
 
 The full model, its adaptations from Friedman's description, and acceptance cases are in
 [SPECIFICATION.md](SPECIFICATION.md). The recorded source brief is in [DESIGN.md](DESIGN.md).
@@ -28,7 +29,8 @@ The full model, its adaptations from Friedman's description, and acceptance case
 ### Running it locally
 
 Open `index.html` in a browser. There's no build step, installation, or server, and
-everything is local. Model tests run with Node: `node tests/model-tests.cjs`.
+everything is local. Tests run with Node: `node tests/model-tests.cjs`,
+`node tests/learning-tests.cjs`, and `node tests/rival-tests.cjs`.
 
 ### License and Citation
 

@@ -85,7 +85,7 @@ Object.keys(M.scenarios).forEach(scenario => M.ids.forEach((x, i) => M.ids.slice
   const r = L.tradeRange(scenario, x, y), label = scenario + ' ' + x + '-' + y;
   ok(JSON.stringify(r) === JSON.stringify(L.tradeRange(scenario, y, x)) || r.equalCosts, label + ' does not depend on city order');
   if (r.open) {
-    ok(scenario === 'inexpensive', label + ' is open only with cheap transport and different costs');
+    ok(['inexpensive', 'rival'].includes(scenario), label + ' is open only with cheap transport and different costs');
     [0.01, 0.5, 0.99].forEach(w => ok(bothGain(scenario, r.grainExporter, r.clothExporter, r.min + w * (r.max - r.min)), label + ' helps both inside the limits'));
     [r.min * 0.99, r.max * 1.01].forEach(p => ok(!bothGain(scenario, r.grainExporter, r.clothExporter, p), label + ' fails outside the limits'));
   } else {
